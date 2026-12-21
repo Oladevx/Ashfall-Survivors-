@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ashfall Survivors — Playable Browser Edition</title>
+<style>
+  @font-face {
+    font-family: 'Cinzel';
+    src: url('/assets/Cinzel.ttf') format('truetype');
+    font-weight: 700;
+    font-display: swap;
+  }
+  :root {
+    --bg: #110c0a;
+    --panel: rgba(24, 17, 14, 0.92);
+    --panel-2: rgba(38, 27, 22, 0.94);
+    --border: rgba(231, 171, 86, 0.34);
+    --border-dim: rgba(255, 255, 255, 0.14);
+    --text: #f3e8dd;
+    --muted: #b8a392;
+    --accent: #e05a26;
+    --gold: #e7ab56;
+    --fire: #ff7024;
+    --ice: #58e8ff;
+    --danger: #e03728;
+    --ok: #3fbf82;
+  }
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  .serif { font-family: 'Cinzel', Georgia, serif; letter-spacing: 0.06em; }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+
+  /* Header */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 16px; background: linear-gradient(180deg, rgba(22,15,12,0.98), rgba(16,11,9,0.92));
+    border-bottom: 1px solid var(--border); gap: 10px; z-index: 30; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand img { height: 28px; filter: drop-shadow(0 2px 8px rgba(255,112,36,0.35)); }
+  .brand .tag {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 2px 8px; border-radius: 99px; background: rgba(224,90,38,0.22);
+    border: 1px solid rgba(224,90,38,0.55); color: #ffbe8f;
+  }
+  nav { display: flex; gap: 6px; align-items: center; }
+  nav button {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    padding: 6px 13px; border-radius: 7px; font-size: 12px; font-weight: 700;
+    cursor: pointer; text-transform: uppercase; letter-spacing: 0.06em; transition: 0.15s;
+  }
+  nav button:hover { color: #fff; background: rgba(255,255,255,0.06); }
+  nav button.active {
+    color: #fff; background: linear-gradient(180deg, rgba(224,90,38,0.35), rgba(120,38,16,0.35));
+    border-color: var(--gold);
+  }
+  .audio-btn {
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border-dim); color: var(--text);
+    padding: 5px 10px; border-radius: 7px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .audio-btn.on { border-color: var(--gold); color: var(--gold); }
+
+  main { flex: 1; position: relative; overflow: hidden; }
+  .tab { display: none; width: 100%; height: 100%; position: relative; }
+  .tab.active { display: flex; }
+
+  /* PLAY ARENA */
+  #arena-wrap { position: relative; flex: 1; overflow: hidden; background: #1a1412; }
+  #arena-canvas { width: 100%; height: 100%; display: block; }
+
+  /* HUD */
+  .hud-top {
+    position: absolute; top: 10px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 8px; pointer-events: none; flex-wrap: wrap; z-index: 10;
+  }
+  .hud-card {
+    background: rgba(16, 11, 9, 0.84); border: 1px solid var(--border);
+    border-radius: 9px; padding: 7px 11px; backdrop-filter: blur(6px);
+    min-width: 175px; flex: 0 1 230px; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  }
+  .bar-row { display: flex; align-items: center; gap: 7px; font-size: 11px; margin-bottom: 5px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-lbl { width: 24px; color: var(--gold); font-weight: 700; }
+  .bar { flex: 1; height: 9px; background: #261b17; border-radius: 99px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); }
+  .bar > span { display: block; height: 100%; border-radius: 99px; transition: width 0.08s; }
+  .hp-fill { background: linear-gradient(90deg, #99221a, #e85525); }
+  .xp-fill { background: linear-gradient(90deg, #276e9e, #58e8ff); }
+  .boss-fill { background: linear-gradient(90deg, #6e1010, #ff4020); }
+  .hud-center { text-align: center; pointer-events: none; }
+  .timer {
+    display: inline-block; background: rgba(16,11,9,0.88); border: 1px solid var(--border);
+    padding: 4px 16px; border-radius: 99px; font-size: 16px; font-weight: 700;
+    font-variant-numeric: tabular-nums; color: #ffeed9;
+  }
+  .surge-banner {
+    margin-top: 5px; padding: 3px 12px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    background: rgba(224,70,25,0.35); border: 1px solid var(--fire); color: #ffd9be;
+    display: none; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .boss-wrap {
+    margin: 6px auto 0; width: min(320px, 55vw); background: rgba(20,10,9,0.92);
+    border: 1px solid #a8281c; border-radius: 8px; padding: 5px 10px; display: none;
+  }
+  .boss-title { font-size: 10px; color: #ff9c87; font-weight: 700; margin-bottom: 3px; letter-spacing: 0.1em; }
+  .hud-right { display: flex; flex-direction: column; gap: 5px; align-items: flex-end; pointer-events: auto; }
+  .stats-pill {
+    background: rgba(16,11,9,0.84); border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 10px; font-size: 11px; color: var(--muted); display: flex; gap: 10px;
+  }
+  .stats-pill strong { color: #fff; }
+  .tool-row { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 280px; }
+  .btn-xs {
+    background: rgba(30,21,17,0.92); color: #f3e4d6; border: 1px solid var(--border-dim);
+    padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .btn-xs:hover { border-color: var(--gold); color: #fff; }
+  .btn-xs.active { background: var(--accent); border-color: var(--gold); color: #fff; }
+
+  /* Bottom HUD */
+  .hud-bottom {
+    position: absolute; bottom: 10px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    pointer-events: none; z-index: 10; gap: 10px;
+  }
+  .weapon-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-left: 118px; max-width: 55vw; }
+  .wpn-slot {
+    display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px;
+    background: rgba(18,12,10,0.88); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .wpn-slot.evo { border-color: var(--fire); background: rgba(65,24,12,0.9); box-shadow: 0 0 12px rgba(255,112,36,0.3); }
+  .wpn-slot img { width: 28px; height: 28px; border-radius: 5px; object-fit: cover; }
+  .wpn-slot .wn { font-size: 11px; font-weight: 700; line-height: 1.1; }
+  .wpn-slot .wt { font-size: 9px; color: var(--muted); text-transform: uppercase; }
+
+  .action-btns { display: flex; gap: 8px; pointer-events: auto; align-items: flex-end; }
+  .act-btn {
+    width: 62px; height: 62px; border-radius: 50%; border: 2px solid var(--border);
+    background: radial-gradient(circle at 40% 30%, #3d281f, #1a120f);
+    color: #fff; font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; position: relative;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.55); transition: transform 0.08s;
+  }
+  .act-btn:active { transform: scale(0.93); }
+  .act-btn .key { font-size: 9px; color: var(--gold); }
+  .act-btn.on { border-color: var(--ice); box-shadow: 0 0 14px rgba(88,232,255,0.45); }
+  .act-btn.cd { opacity: 0.55; border-color: rgba(255,255,255,0.2); }
+  .act-btn .cd-txt { position: absolute; font-size: 13px; color: #fff; font-weight: 800; }
+
+  /* Virtual Joystick */
+  #joystick {
+    position: absolute; bottom: 16px; left: 16px; width: 96px; height: 96px;
+    border-radius: 50%; background: rgba(20,14,12,0.52); border: 2px solid rgba(231,171,86,0.42);
+    touch-action: none; cursor: grab; display: flex; align-items: center; justify-content: center; z-index: 12;
+  }
+  #joystick-knob {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff9955, #b83d14);
+    border: 2px solid rgba(255,230,195,0.8); pointer-events: none;
+  }
+
+  /* TITLE OVERLAY (with real hero artwork!) */
+  .overlay {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    z-index: 25; overflow-y: auto; padding: 18px;
+  }
+  .overlay.show { display: flex; }
+  #menu-overlay {
+    background: #120c09;
+  }
+  .menu-bg {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    opacity: 0.55; filter: saturate(1.08); transition: opacity 0.4s;
+  }
+  .menu-vignette {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 45%, rgba(18,12,9,0.25), rgba(10,7,6,0.92) 82%);
+  }
+  .menu-content {
+    position: relative; z-index: 2; width: min(740px, 100%); text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+  }
+  .menu-logo { width: min(370px, 75vw); filter: drop-shadow(0 8px 26px rgba(0,0,0,0.85)); }
+  .menu-sub { color: #e2cfc0; font-size: 13px; margin: 0; max-width: 540px; text-shadow: 0 2px 8px rgba(0,0,0,0.9); }
+  .surv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+  .surv-card {
+    background: rgba(20,14,12,0.84); border: 2px solid rgba(255,255,255,0.16);
+    border-radius: 12px; overflow: hidden; display: flex; text-align: left;
+    cursor: pointer; transition: 0.16s; color: var(--text); backdrop-filter: blur(6px);
+  }
+  .surv-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .surv-card.sel { border-color: var(--fire); box-shadow: 0 0 24px rgba(224,90,38,0.38); }
+  .surv-card img { width: 92px; object-fit: cover; flex-shrink: 0; }
+  .surv-card .info { padding: 10px 12px; }
+  .surv-card .name { font-size: 15px; font-weight: 700; color: #fff; }
+  .surv-card .meta { font-size: 11px; color: var(--gold); margin: 2px 0 5px; }
+  .surv-card .desc { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .play-cta {
+    padding: 13px 40px; border-radius: 8px; border: 2px solid var(--gold);
+    background: linear-gradient(135deg, #c74118, #7d200d); color: #fff;
+    font-size: 16px; font-weight: 700; cursor: pointer; letter-spacing: 0.1em;
+    box-shadow: 0 8px 30px rgba(224,90,38,0.45); transition: 0.15s;
+  }
+  .play-cta:hover { transform: scale(1.03); filter: brightness(1.1); }
+  .controls-strip {
+    font-size: 11px; color: #d1bfb0; background: rgba(14,10,8,0.72);
+    border: 1px solid rgba(255,255,255,0.12); padding: 6px 14px; border-radius: 99px;
+  }
+
+  /* Modal (Level-Up / Pause / Result) */
+  .dim-bg { background: rgba(9, 6, 5, 0.78); backdrop-filter: blur(5px); }
+  .modal {
+    background: linear-gradient(180deg, #211814, #140f0d);
+    border: 1px solid var(--gold); border-radius: 14px; padding: 20px;
+    width: min(680px, 100%); max-height: 92vh; overflow-y: auto;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.78);
+  }
+  .modal h2 { margin: 0 0 4px; font-size: 22px; color: #fff; }
+  .modal p.sub { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+  .upg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; }
+  .upg-card {
+    background: rgba(34,25,20,0.92); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; cursor: pointer; text-align: left;
+    color: var(--text); transition: 0.15s; display: flex; flex-direction: column; gap: 6px;
+  }
+  .upg-card:hover { border-color: var(--fire); background: rgba(52,32,22,0.95); transform: translateY(-2px); }
+  .upg-card.evo { border-color: var(--fire); background: linear-gradient(180deg, rgba(68,26,14,0.95), rgba(34,18,12,0.95)); }
+  .upg-head { display: flex; align-items: center; gap: 9px; }
+  .upg-head img { width: 42px; height: 42px; border-radius: 7px; border: 1px solid var(--border); flex-shrink: 0; }
+  .upg-card .title { font-size: 13px; font-weight: 700; color: #fff; }
+  .upg-card .meta { font-size: 10px; color: var(--gold); text-transform: uppercase; }
+  .upg-card .desc { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .result-banner {
+    width: 100%; height: 140px; object-fit: cover; border-radius: 9px;
+    border: 1px solid var(--border); margin-bottom: 12px; display: none;
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-sec {
+    flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(36,27,23,0.92); color: #fff; font-weight: 700; cursor: pointer;
+  }
+  .btn-sec:hover { border-color: var(--gold); }
+
+  /* 3D FORGE VIEWER */
+  .v-sidebar {
+    width: 245px; background: #16100e; border-right: 1px solid var(--border);
+    overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .v-grp { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold); font-weight: 700; margin-bottom: 4px; }
+  .v-btn {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    background: rgba(255,255,255,0.03); border: 1px solid transparent; border-radius: 7px;
+    color: var(--text); padding: 6px 9px; font-size: 12px; font-weight: 600; cursor: pointer; margin-bottom: 3px;
+  }
+  .v-btn:hover { background: rgba(255,255,255,0.08); }
+  .v-btn.active { border-color: var(--fire); background: rgba(224,90,38,0.2); }
+  .v-btn span.r { font-size: 10px; color: var(--muted); }
+  .v-stage { flex: 1; position: relative; background: radial-gradient(circle at 50% 45%, #2b1e18, #0f0b09 75%); }
+  #viewer-canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  .v-tools { position: absolute; top: 10px; left: 10px; right: 245px; display: flex; gap: 5px; flex-wrap: wrap; z-index: 2; }
+  .v-info {
+    position: absolute; top: 10px; right: 10px; width: 225px;
+    background: rgba(16,11,9,0.88); border: 1px solid var(--border); border-radius: 9px;
+    padding: 10px 12px; font-size: 11px; z-index: 2;
+  }
+  .v-info h3 { margin: 0 0 2px; font-size: 15px; color: #fff; }
+  .v-info .sub { color: var(--gold); font-size: 10px; margin-bottom: 6px; text-transform: uppercase; }
+  .kv { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .kv:last-child { border: none; }
+  .kv span { color: var(--muted); }
+
+  /* ART GALLERY */
+  #gallery-tab { overflow-y: auto; flex-direction: column; padding: 18px; gap: 14px; background: #120c09; }
+  .gal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .gal-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 11px; overflow: hidden;
+  }
+  .gal-card img { width: 100%; height: 200px; object-fit: cover; display: block; }
+  .gal-card .cap { padding: 10px 12px; }
+  .gal-card .cap h4 { margin: 0 0 3px; font-size: 14px; color: #fff; }
+  .gal-card .cap p { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .crest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .crest-tile {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border-dim); border-radius: 8px;
+    padding: 8px; text-align: center; font-size: 10px; color: var(--muted);
+  }
+  .crest-tile img { width: 52px; height: 52px; border-radius: 6px; display: block; margin: 0 auto 5px; }
+
+  @media (max-width: 720px) {
+    .surv-grid { grid-template-columns: 1fr; }
+    .v-sidebar { width: 155px; }
+    .v-info { display: none; }
+    .weapon-bar { margin-left: 0; margin-bottom: 108px; max-width: 65vw; }
+    .act-btn { width: 52px; height: 52px; font-size: 9px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <img src="/assets/Ashfall.png" alt="Ashfall Survivors" />
+      <span class="tag">Playable Browser Build • Forge 3D</span>
+    </div>
+    <nav>
+      <button class="active" data-tab="play-tab">Play Arena</button>
+      <button data-tab="viewer-tab">3D Forge Viewer (13)</button>
+      <button data-tab="gallery-tab">Art &amp; Crests</button>
+      <button class="audio-btn" id="btn-audio">Sound: OFF</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- TAB 1: PLAYABLE GAME -->
+    <section id="play-tab" class="tab active">
+      <div id="arena-wrap">
+        <canvas id="arena-canvas"></canvas>
+
+        <!-- HUD Top -->
+        <div class="hud-top">
+          <div class="hud-card">
+            <div class="bar-row"><span class="bar-lbl">HP</span><div class="bar"><span class="hp-fill" id="hp-fill" style="width:100%"></span></div><span id="hp-txt">100/100</span></div>
+            <div class="bar-row"><span class="bar-lbl">XP</span><div class="bar"><span class="xp-fill" id="xp-fill" style="width:0%"></span></div><span id="xp-txt">Lv.1</span></div>
+          </div>
+
+          <div class="hud-center">
+            <div class="timer serif" id="timer">00:00</div>
+            <div class="surge-banner" id="surge-banner">Ashfall Surge — 1.35× XP</div>
+            <div class="boss-wrap" id="boss-wrap">
+              <div class="boss-title serif" id="boss-title">ASH WARDEN — PHASE 1</div>
+              <div class="bar"><span class="boss-fill" id="boss-fill" style="width:100%"></span></div>
+            </div>
+          </div>
+
+          <div class="hud-right">
+            <div class="stats-pill">
+              <span>Kills <strong id="kills">0</strong></span>
+              <span>Shards <strong id="shards">0</strong></span>
+              <span>Surges <strong id="surges">0</strong></span>
+            </div>
+            <div class="tool-row">
+              <button class="btn-xs" id="t-surge">Surge</button>
+              <button class="btn-xs" id="t-boss">Boss</button>
+              <button class="btn-xs" id="t-lvl">+1 Lv</button>
+              <button class="btn-xs" id="t-wpns">All Wpns</button>
+              <button class="btn-xs" id="t-pause">Pause</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Joystick + Bottom HUD -->
+        <div id="joystick"><div id="joystick-knob"></div></div>
+        <div class="hud-bottom">
+          <div class="weapon-bar" id="weapon-bar"></div>
+          <div class="action-btns">
+            <button class="act-btn" id="btn-run"><span>Run</span><span class="key">Shift</span></button>
+            <button class="act-btn" id="btn-dodge"><span id="dodge-lbl">Dodge</span><span class="key">E / Ctrl</span><span class="cd-txt" id="dodge-cd"></span></button>
+            <button class="act-btn" id="btn-jump"><span>Jump</span><span class="key">Space</span></button>
+          </div>
+        </div>
+
+        <!-- MENU OVERLAY -->
+        <div class="overlay show" id="menu-overlay">
+          <img class="menu-bg" id="menu-bg" src="/assets/verge.jpg" alt="" />
+          <div class="menu-vignette"></div>
+          <div class="menu-content">
+            <img class="menu-logo" src="/assets/Ashfall.png" alt="Ashfall Survivors" />
+            <p class="menu-sub">Live playable browser edition using all <strong>13 Forge 3D meshes</strong>, <code>stone.jpg</code> arena, <strong>15 crest icons</strong>, and the new <strong>Jump / Sprint / Dodge</strong> controls from Astra's update.</p>
+            <div class="surv-grid" id="surv-picker"></div>
+            <button class="play-cta serif" id="btn-play">Enter The Ashen Verge</button>
+            <div class="controls-strip">Move: <strong>WASD / Arrows</strong> or Joystick · <strong>Space</strong> Jump over slams · <strong>E / Ctrl</strong> Dodge (i-frames) · <strong>Shift</strong> Sprint · Auto-attack</div>
+          </div>
+        </div>
+
+        <!-- LEVEL UP OVERLAY -->
+        <div class="overlay dim-bg" id="lvl-overlay">
+          <div class="modal">
+            <h2 class="serif">Level Up</h2>
+            <p class="sub">Choose one relic from the Ashen Forge (unique eligible draft).</p>
+            <div class="upg-grid" id="upg-grid"></div>
+          </div>
+        </div>
+
+        <!-- PAUSE / RESULT OVERLAY -->
+        <div class="overlay dim-bg" id="pause-overlay">
+          <div class="modal" style="max-width:440px; text-align:center;">
+            <img class="result-banner" id="res-banner" src="/assets/warden.jpg" alt="" />
+            <h2 class="serif" id="p-title">Paused</h2>
+            <p class="sub" id="p-sub">The hunt waits.</p>
+            <div class="btn-row">
+              <button class="play-cta serif" style="flex:1; padding:10px 14px; font-size:13px;" id="btn-resume">Resume</button>
+              <button class="btn-sec" id="btn-restart">Restart</button>
+              <button class="btn-sec" id="btn-menu">Menu</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 3D FORGE VIEWER -->
+    <section id="viewer-tab" class="tab">
+      <aside class="v-sidebar" id="v-sidebar"></aside>
+      <div class="v-stage">
+        <canvas id="viewer-canvas"></canvas>
+        <div class="v-tools">
+          <button class="btn-xs active" id="v-spin">Spin: ON</button>
+          <button class="btn-xs" id="v-wire">Wire: OFF</button>
+          <button class="btn-xs" id="v-cmp">Compare vs Mara: OFF</button>
+          <button class="btn-xs" id="v-reset">Reset</button>
+        </div>
+        <div class="v-info" id="v-info"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ART & CRESTS -->
+    <section id="gallery-tab" class="tab">
+      <h2 class="serif" style="margin:0; font-size:18px; color:var(--gold);">Illustrated Artwork</h2>
+      <div class="gal-grid">
+        <div class="gal-card"><img src="/assets/verge.jpg" alt="Mara Venn" /><div class="cap"><h4>Mara Venn — The Pathfinder</h4><p>100 HP · 6.2 Speed · Cinderbolt · Fleetfoot</p></div></div>
+        <div class="gal-card"><img src="/assets/korr.jpg" alt="Bram Korr" /><div class="cap"><h4>Bram Korr — The Warden</h4><p>125 HP · 5.6 Speed · Cinderbolt · Ashbound Vitality</p></div></div>
+        <div class="gal-card"><img src="/assets/warden.jpg" alt="Ash Warden" /><div class="cap"><h4>Ash Warden — Boss (05:00)</h4><p>900 HP · Two Phases · Ground Slam, Fan Volley &amp; Radial Burst</p></div></div>
+        <div class="gal-card"><img src="/assets/ashen.jpg" alt="The Ashen Verge" /><div class="cap"><h4>The Ashen Verge — Stage 01</h4><p>Stone floor, funerary gates, flaming pyres, ash drift &amp; surges.</p></div></div>
+      </div>
+      <h2 class="serif" style="margin:8px 0 0; font-size:18px; color:var(--gold);">15 Enamel Weapon &amp; Passive Crests</h2>
+      <div class="crest-grid" id="crest-grid"></div>
+    </section>
+  </main>
+</div>
+
+<script src="/forge_models.js"></script>
+<script>
+const FORGE = window.FORGE_MODELS || {};
+
+// ---------- CATALOG DATA (exact from AshfallContentCatalog.cs) ----------
+const SURVIVORS = [
+  { id: 'mara', name: 'Mara Venn', role: 'The Pathfinder', img: '/assets/verge.jpg', hp: 100, speed: 6.2, weapon: 'cinderbolt', passive: 'fleetfoot', passiveName: 'Fleetfoot', desc: 'Agile pathfinder who keeps her distance and outruns closing swarms.' },
+  { id: 'bram', name: 'Bram Korr', role: 'The Warden', img: '/assets/korr.jpg', hp: 125, speed: 5.6, weapon: 'cinderbolt', passive: 'vitality', passiveName: 'Ashbound Vitality', desc: 'Armored warden with shield and resilience for punishing encounters.' },
+];
+const WEAPONS = [
+  { id: 'cinderbolt', name: 'Cinderbolt', type: 'Projectile', dmg: 18, cd: 0.8, range: 14, speed: 18, count: 1, mult: 1, evo: false, desc: 'Seeks the nearest threat with an ember bolt.' },
+  { id: 'gravecleaver', name: 'Gravecleaver', type: 'Directional', dmg: 30, cd: 1.15, range: 3.7, dot: 0.3, evo: false, desc: 'Heavy sweeping slash toward the nearest enemy.' },
+  { id: 'emberwake', name: 'Emberwake', type: 'Area', dmg: 15, cd: 2.2, range: 7.5, evo: false, desc: 'Fiery blast centered on the nearest foe.' },
+  { id: 'orbitshard', name: 'Orbit Shard', type: 'Orbit', dmg: 14, cd: 0.42, range: 3.2, evo: false, desc: 'Twin frost shards orbiting and shredding threats.' },
+  { id: 'chainbrand', name: 'Chainbrand', type: 'Chain', dmg: 17, cd: 1.45, range: 11, evo: false, desc: 'Arcing lightning brand that leaps between enemies.' },
+  { id: 'graveflare', name: 'Graveflare', type: 'Ground', dmg: 44, cd: 2.6, range: 12, evo: false, desc: 'Delayed ground-targeted detonation.' },
+  { id: 'ashstorm', name: 'Ashstorm', type: 'Projectile', dmg: 30, cd: 0.72, range: 17, speed: 20, count: 3, mult: 0.62, evo: true, desc: 'Evolved Cinderbolt: fires a blistering 3-shot fan.' },
+  { id: 'last_rite', name: 'Last Rite', type: 'Directional', dmg: 46, cd: 0.88, range: 4.6, dot: -0.05, evo: true, desc: 'Evolved Gravecleaver: wide punishing sweep.' },
+];
+const PASSIVES = [
+  { id: 'vitality', name: 'Ashbound Vitality', stat: 'Max Health +15', max: 5, desc: 'Raises max HP and heals by the same amount.' },
+  { id: 'fleetfoot', name: 'Fleetfoot', stat: 'Move Speed +0.3', max: 5, desc: 'Increases movement speed.' },
+  { id: 'tempered', name: 'Tempered Edge', stat: 'Damage +8%', max: 5, desc: 'Increases all weapon damage.' },
+  { id: 'quickening', name: 'Quickening Sigil', stat: 'Attack Speed +6%', max: 5, desc: 'Fires weapons faster.' },
+  { id: 'collector', name: 'Grave Collector', stat: 'XP Gain +10%', max: 5, desc: 'More XP from prism motes.' },
+  { id: 'cooldown', name: 'Cinder Clock', stat: 'Cooldown -5%', max: 5, desc: 'Reduces weapon cooldowns.' },
+];
+const ENEMIES = [
+  { id: 'ashling', name: 'Ashling', role: 'Swarm', hp: 30, speed: 2.2, dmg: 8, xp: 1.6, scale: 0.78, r: 0.6 },
+  { id: 'cinderstalker', name: 'Cinderstalker', role: 'Fast', hp: 22, speed: 3.5, dmg: 7, xp: 1.9, scale: 0.88, r: 0.62 },
+  { id: 'slagbound', name: 'Slagbound', role: 'Heavy', hp: 78, speed: 1.4, dmg: 15, xp: 3.4, scale: 1.15, r: 0.9 },
+  { id: 'ashcaller', name: 'Ashcaller', role: 'Ranged', hp: 40, speed: 1.65, dmg: 10, xp: 2.5, scale: 0.96, r: 0.72 },
+  { id: 'hollowmire', name: 'Hollowmire', role: 'Special', hp: 50, speed: 1.95, dmg: 11, xp: 2.9, scale: 1.0, r: 0.75 },
+  { id: 'cinderelite', name: 'Cinder Elite', role: 'Elite', hp: 145, speed: 2.2, dmg: 18, xp: 7.2, scale: 1.18, r: 0.98 },
+];
+const ALL_CRESTS = [
+  'cinderbolt','gravecleaver','emberwake','orbitshard','chainbrand','graveflare','ashstorm','last_rite',
+  'vitality','fleetfoot','tempered','quickening','collector','cooldown','field_dressing'
+];
+
+// Dressed Ashen Verge arena landmarks
+const ARENA_R = 39;
+const LANDMARKS = [
+  { id: 'gate', x: 0, z: 16.5, sx: 1.15, sy: 1.15, r: 0 }, // Grand northern funerary gate (visual)
+  { id: 'gate', x: -20, z: 10, sx: 0.95, sy: 0.95, r: 0 },
+  { id: 'pyre', x: -9.5, z: 7.5, sx: 1.25, sy: 1.25, r: 1.05, fire: true },
+  { id: 'pyre', x: 9.5, z: 7.5, sx: 1.25, sy: 1.25, r: 1.05, fire: true },
+  { id: 'pyre', x: -13, z: -9, sx: 1.2, sy: 1.2, r: 1.05, fire: true },
+  { id: 'pyre', x: 13, z: -9, sx: 1.2, sy: 1.2, r: 1.05, fire: true },
+  { id: 'relics', x: -18, z: 1.5, sx: 1.25, sy: 1.25, r: 1.1 },
+  { id: 'relics', x: 17.5, z: 3, sx: 1.2, sy: 1.2, r: 1.1 },
+  { id: 'relics', x: 5, z: -15, sx: 1.15, sy: 1.15, r: 1.0 },
+  { id: 'relics', x: -6, z: 22, sx: 1.2, sy: 1.2, r: 1.0 },
+];
+for (let i = 0; i < 12; i++) {
+  const a = i * Math.PI * 2 / 12;
+  LANDMARKS.push({ id: 'pyre', x: Math.cos(a) * ARENA_R, z: Math.sin(a) * ARENA_R, sx: 1.05, sy: 1.05, r: 0.8, fire: true });
+}
+
+// ---------- WEB AUDIO (subtle synthesized cues) ----------
+let actx = null, audioOn = false;
+function sfx(freq, dur = 0.08, type = 'triangle', gain = 0.06, endFreq = null) {
+  if (!audioOn || !actx) return;
+  try {
+    const t = actx.currentTime;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
+  } catch {}
+}
+document.getElementById('btn-audio').addEventListener('click', e => {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  audioOn = !audioOn;
+  if (audioOn && actx.state === 'suspended') actx.resume();
+  e.target.textContent = 'Sound: ' + (audioOn ? 'ON' : 'OFF');
+  e.target.classList.toggle('on', audioOn);
+  if (audioOn) sfx(440, 0.12, 'sine', 0.06, 660);
+});
+
+// ---------- 3D FORGE MESH RENDERER ----------
+const KEY = [-0.42, 0.72, -0.55];
+const kl = Math.hypot(...KEY); KEY[0]/=kl; KEY[1]/=kl; KEY[2]/=kl;
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+function drawForgeMesh(ctx, tris, opts) {
+  if (!tris) return;
+  const { cx, cy, scale, yaw = 0, pitch = 0.35, sx = 1, sy = 1, flash = 0, wire = false, alpha = 1 } = opts;
+  const cyw = Math.cos(yaw), syw = Math.sin(yaw);
+  const cpt = Math.cos(pitch), spt = Math.sin(pitch);
+  const list = new Array(tris.length);
+  let len = 0;
+
+  for (let i = 0; i < tris.length; i++) {
+    const t = tris[i];
+    // Transform 3 verts
+    const ax0 = t[0]*sx, ay0 = t[1]*sy, az0 = t[2]*sx;
+    const bx0 = t[3]*sx, by0 = t[4]*sy, bz0 = t[5]*sx;
+    const cx0 = t[6]*sx, cy0 = t[7]*sy, cz0 = t[8]*sx;
+
+    const ax1 = ax0*cyw + az0*syw, az1 = -ax0*syw + az0*cyw;
+    const ay2 = ay0*cpt - az1*spt, az2 = ay0*spt + az1*cpt;
+    const bx1 = bx0*cyw + bz0*syw, bz1 = -bx0*syw + bz0*cyw;
+    const by2 = by0*cpt - bz1*spt, bz2 = by0*spt + bz1*cpt;
+    const cx1 = cx0*cyw + cz0*syw, cz1 = -cx0*syw + cz0*cyw;
+    const cy2 = cy0*cpt - cz1*spt, cz2 = cy0*spt + cz1*cpt;
+
+    const ux = bx1-ax1, uy = by2-ay2, uz = bz2-az2;
+    const vx = cx1-ax1, vy = cy2-ay2, vz = cz2-az2;
+    let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+    const nl = Math.hypot(nx, ny, nz);
+    if (nl < 1e-6) continue;
+    nx /= nl; ny /= nl; nz /= nl;
+
+    list[len++] = [
+      (az2 + bz2 + cz2),
+      ax1, ay2, bx1, by2, cx1, cy2,
+      nx, ny, nz, t[9], t[10], t[11], t[12]
+    ];
+  }
+  list.length = len;
+  list.sort((p, q) => p[0] - q[0]);
+
+  ctx.save();
+  if (alpha < 1) ctx.globalAlpha = alpha;
+  if (wire) { ctx.strokeStyle = 'rgba(231,171,86,0.72)'; ctx.lineWidth = 0.7; }
+  for (let i = 0; i < len; i++) {
+    const f = list[i];
+    ctx.beginPath();
+    ctx.moveTo(cx + f[1]*scale, cy - f[2]*scale);
+    ctx.lineTo(cx + f[3]*scale, cy - f[4]*scale);
+    ctx.lineTo(cx + f[5]*scale, cy - f[6]*scale);
+    ctx.closePath();
+    if (wire) { ctx.stroke(); continue; }
+    let r = f[10], g = f[11], b = f[12], mat = f[13];
+    if (flash > 0.05) { r = 255; g = 235; b = 210; }
+    else if (mat === 2) {
+      // Emissive fire/ice/violet glow
+      r = Math.min(255, r * 1.15 + 22) | 0;
+      g = Math.min(255, g * 1.15 + 16) | 0;
+      b = Math.min(255, b * 1.15 + 16) | 0;
+    } else {
+      const ndl = Math.abs(f[7]*KEY[0] + f[8]*KEY[1] + f[9]*KEY[2]);
+      const spec = mat === 1 ? Math.pow(Math.max(0, ndl), 10) * 58 : 0;
+      const rim = Math.pow(1 - Math.abs(f[9]), 2) * 0.2;
+      const lit = 0.44 + ndl * 0.78;
+      r = clamp(r * lit + spec + rim * 255 * 0.8, 0, 255) | 0;
+      g = clamp(g * lit * 0.96 + spec * 0.9 + rim * 255 * 0.45, 0, 255) | 0;
+      b = clamp(b * lit * 0.92 + spec * 0.8 + rim * 255 * 0.3, 0, 255) | 0;
+    }
+    const col = 'rgb(' + r + ',' + g + ',' + b + ')';
+    ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 0.4; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Bake 8-angle crisp sprites for silky 60 FPS arena rendering!
+const SPRITES = {};
+const DIRS = 8;
+function bakeSprite(id, size, scalePx, pitch, flash = false) {
+  const arr = [];
+  for (let d = 0; d < DIRS; d++) {
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+    const yaw = (d / DIRS) * Math.PI * 2;
+    drawForgeMesh(ctx, FORGE[id], {
+      cx: size / 2, cy: size * (id === 'gate' || id === 'pyre' ? 0.84 : 0.82),
+      scale: scalePx, yaw, pitch, flash: flash ? 1 : 0
+    });
+    arr.push(c);
+  }
+  return arr;
+}
+function bakeAllSprites() {
+  const spec = {
+    mara: [130, 31], bram: [140, 31],
+    ashling: [108, 28], cinderstalker: [112, 28], slagbound: [144, 30],
+    ashcaller: [130, 29], hollowmire: [134, 29], cinderelite: [148, 30],
+    ashwarden: [210, 34],
+    gate: [270, 28], pyre: [120, 28], relics: [160, 28], prism: [56, 18]
+  };
+  for (const [id, [sz, sc]] of Object.entries(spec)) {
+    if (!FORGE[id]) continue;
+    SPRITES[id] = bakeSprite(id, sz, sc, 0.38, false);
+    if (id !== 'gate' && id !== 'pyre' && id !== 'relics' && id !== 'prism') {
+      SPRITES[id + '_flash'] = bakeSprite(id, sz, sc, 0.38, true);
+    }
+  }
+}
+bakeAllSprites();
+
+// Load tiled stone ground texture
+const stoneImg = new Image();
+let stonePattern = null;
+stoneImg.src = '/assets/stone.jpg';
+stoneImg.onload = () => {
+  const off = document.createElement('canvas');
+  off.width = 256; off.height = 256;
+  const octx = off.getContext('2d');
+  octx.drawImage(stoneImg, 0, 0, 256, 256);
+  octx.fillStyle = 'rgba(20,14,12,0.48)';
+  octx.fillRect(0, 0, 256, 256);
+  stonePattern = aCtx.createPattern(off, 'repeat');
+};
+
+// ---------- TABS ----------
+let activeTab = 'play-tab';
+document.querySelectorAll('nav button[data-tab]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav button[data-tab]').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    activeTab = btn.dataset.tab;
+    document.getElementById(activeTab).classList.add('active');
+    resizeAll();
+  });
+});
+
+// ---------- GALLERY ----------
+document.getElementById('crest-grid').innerHTML = ALL_CRESTS.map(id =>
+  '<div class="crest-tile"><img src="/assets/crest_' + id + '.png" alt="' + id + '" />' + id.replace('_',' ') + '</div>'
+).join('');
+
+// ---------- 3D FORGE VIEWER ----------
+const vCanvas = document.getElementById('viewer-canvas');
+const vCtx = vCanvas.getContext('2d');
+let vId = 'mara', vYaw = 0.55, vPitch = 0.25, vZoom = 1, vSpin = true, vWire = false, vCmp = false, vDrag = false, vx = 0, vy = 0;
+
+function initViewer() {
+  const groups = [
+    ['Survivors', SURVIVORS.map(s => [s.id, s.name, 'Hero'])],
+    ['Enemies', ENEMIES.map(e => [e.id, e.name, e.role])],
+    ['Boss', [['ashwarden', 'Ash Warden', 'Boss']]],
+    ['Arena Props', [['gate','Funerary Gate','Prop'],['pyre','Flaming Pyre','Prop'],['relics','Bone Relics','Prop'],['prism','XP Prism','Pickup']]],
+  ];
+  const sb = document.getElementById('v-sidebar');
+  sb.innerHTML = groups.map(([label, items]) =>
+    '<div><div class="v-grp">' + label + '</div>' +
+    items.map(([id, name, role]) => '<button class="v-btn' + (id===vId?' active':'') + '" data-id="' + id + '">' + name + '<span class="r">' + role + '</span></button>').join('') +
+    '</div>'
+  ).join('');
+  sb.querySelectorAll('.v-btn').forEach(btn => btn.addEventListener('click', () => {
+    vId = btn.dataset.id;
+    sb.querySelectorAll('.v-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    updateViewerInfo();
+  }));
+  updateViewerInfo();
+}
+function updateViewerInfo() {
+  const tris = (FORGE[vId] || []).length;
+  const s = SURVIVORS.find(x => x.id === vId);
+  const e = ENEMIES.find(x => x.id === vId);
+  const rows = s ? [['HP', s.hp], ['Speed', s.speed], ['Passive', s.passiveName]]
+    : e ? [['HP', e.hp], ['Speed', e.speed], ['Damage', e.dmg], ['XP', e.xp]]
+    : vId === 'ashwarden' ? [['HP', 900], ['Phases', 2], ['Spawn', '5:00']]
+    : [['Source', 'Tools/forge.py']];
+  document.getElementById('v-info').innerHTML =
+    '<h3 class="serif">' + vId.replace('_',' ') + '</h3>' +
+    '<div class="sub">Forge Vertex-Colored Mesh</div>' +
+    rows.map(([k,v]) => '<div class="kv"><span>' + k + '</span><strong>' + v + '</strong></div>').join('') +
+    '<div class="kv"><span>Triangles</span><strong>' + tris + '</strong></div>';
+}
+vCanvas.addEventListener('pointerdown', e => { vDrag = true; vx = e.clientX; vy = e.clientY; vCanvas.setPointerCapture(e.pointerId); });
+vCanvas.addEventListener('pointermove', e => { if (!vDrag) return; vYaw += (e.clientX - vx)*0.012; vPitch = clamp(vPitch + (e.clientY - vy)*0.01, -0.9, 1.0); vx = e.clientX; vy = e.clientY; });
+vCanvas.addEventListener('pointerup', () => vDrag = false);
+vCanvas.addEventListener('wheel', e => { e.preventDefault(); vZoom = clamp(vZoom * (e.deltaY > 0 ? 0.9 : 1.1), 0.45, 2.5); }, { passive: false });
+document.getElementById('v-spin').addEventListener('click', e => { vSpin = !vSpin; e.target.textContent = 'Spin: ' + (vSpin?'ON':'OFF'); e.target.classList.toggle('active', vSpin); });
+document.getElementById('v-wire').addEventListener('click', e => { vWire = !vWire; e.target.textContent = 'Wire: ' + (vWire?'ON':'OFF'); e.target.classList.toggle('active', vWire); });
+document.getElementById('v-cmp').addEventListener('click', e => { vCmp = !vCmp; e.target.textContent = 'Compare vs Mara: ' + (vCmp?'ON':'OFF'); e.target.classList.toggle('active', vCmp); });
+document.getElementById('v-reset').addEventListener('click', () => { vYaw = 0.55; vPitch = 0.25; vZoom = 1; });
+
+function renderViewer(dt) {
+  if (activeTab !== 'viewer-tab') return;
+  if (vSpin && !vDrag) vYaw += dt * 0.65;
+  const w = vCanvas.clientWidth, h = vCanvas.clientHeight;
+  vCtx.clearRect(0, 0, w, h);
+  const big = vId === 'gate' || vId === 'ashwarden' || vId === 'relics';
+  const sc = Math.min(w, h) * (big ? 0.13 : 0.22) * vZoom;
+  const cx = w * 0.5, cy = h * 0.78;
+  vCtx.strokeStyle = 'rgba(231,171,86,0.22)';
+  vCtx.beginPath(); vCtx.ellipse(cx, cy + 4, sc * 1.4, sc * 0.4, 0, 0, Math.PI * 2); vCtx.stroke();
+  if (vCmp && vId !== 'mara') {
+    drawForgeMesh(vCtx, FORGE.mara, { cx: cx - sc * 1.9, cy, scale: sc * 0.9, yaw: vYaw, pitch: vPitch, wire: vWire, alpha: 0.78 });
+    drawForgeMesh(vCtx, FORGE[vId], { cx: cx + sc * 0.6, cy, scale: sc * 0.9, yaw: vYaw, pitch: vPitch, wire: vWire });
+  } else {
+    drawForgeMesh(vCtx, FORGE[vId], { cx, cy: vId === 'prism' ? h * 0.52 : cy, scale: sc, yaw: vYaw, pitch: vPitch, wire: vWire });
+  }
+}
+
+// ---------- PLAYABLE GAME ----------
+const aCanvas = document.getElementById('arena-canvas');
+const aCtx = aCanvas.getContext('2d');
+const PPM = 28;
+const TILT = 0.74;
+
+let selSurv = 'mara';
+let state = 'menu'; // menu | playing | levelup | paused | ended
+let keys = {}, joyVec = { x: 0, y: 0 }, run = null;
+const ashFlakes = Array.from({ length: 55 }, () => ({
+  x: Math.random(), y: Math.random(), vx: 0.015 + Math.random()*0.025, vy: 0.02 + Math.random()*0.04, r: 1 + Math.random()*2
+}));
+
+function initSurvPicker() {
+  const wrap = document.getElementById('surv-picker');
+  wrap.innerHTML = SURVIVORS.map(s =>
+    '<button class="surv-card' + (s.id===selSurv?' sel':'') + '" data-sid="' + s.id + '">' +
+    '<img src="' + s.img + '" alt="' + s.name + '" />' +
+    '<div class="info"><div class="name serif">' + s.name + '</div>' +
+    '<div class="meta">HP ' + s.hp + ' · Speed ' + s.speed + ' · ' + s.passiveName + '</div>' +
+    '<div class="desc">' + s.desc + '</div></div></button>'
+  ).join('');
+  wrap.querySelectorAll('.surv-card').forEach(c => c.addEventListener('click', () => {
+    selSurv = c.dataset.sid;
+    const sv = SURVIVORS.find(x => x.id === selSurv);
+    document.getElementById('menu-bg').src = sv.img;
+    wrap.querySelectorAll('.surv-card').forEach(x => x.classList.remove('sel'));
+    c.classList.add('sel');
+    sfx(520, 0.06, 'sine', 0.05);
+  }));
+}
+
+function startGame() {
+  const s = SURVIVORS.find(x => x.id === selSurv) || SURVIVORS[0];
+  const baseW = WEAPONS.find(w => w.id === s.weapon);
+  run = {
+    surv: s, time: 0, kills: 0, shards: 0, surges: 0,
+    surgeOn: false, surgeT: 0, nextSurge: 52,
+    bossSpawned: false, spawnT: 0.25,
+    camX: 0, camZ: 0, shake: 0, orbitAng: 0, orbitCd: 0,
+    autoRun: false,
+    p: {
+      x: 0, z: 0, y: 0, vy: 0, grounded: true,
+      yaw: 0, walk: 0, moving: false,
+      dashT: 0, dashCd: 0, dashX: 0, dashZ: 0,
+      hp: s.hp, maxHp: s.hp, speed: s.speed,
+      dmgM: 1, atkM: 1, cdM: 1, xpM: 1,
+      lvl: 1, xp: 0, xpNext: 6,
+      invuln: 0, flash: 0,
+    },
+    weapons: [{ id: baseW.id, data: baseW, cd: 0.2 }],
+    passives: { [s.passive]: 1 },
+    enemies: [], proj: [], eProj: [], orbs: [], hazards: [], fx: [], dmgNums: [], ghosts: []
+  };
+  applyPassive(s.passive);
+  // Spawn a quick welcoming pack so action starts within 1 second!
+  for (let i = 0; i < 4; i++) spawnEnemy(i === 0 ? 'cinderstalker' : 'ashling');
+  state = 'playing';
+  document.getElementById('menu-overlay').classList.remove('show');
+  document.getElementById('lvl-overlay').classList.remove('show');
+  document.getElementById('pause-overlay').classList.remove('show');
+  sfx(220, 0.22, 'sawtooth', 0.05, 440);
+  updateHud();
+}
+
+function applyPassive(id) {
+  const p = run.p;
+  if (id === 'vitality') { p.maxHp += 15; p.hp += 15; }
+  if (id === 'fleetfoot') p.speed += 0.3;
+  if (id === 'tempered') p.dmgM += 0.08;
+  if (id === 'quickening') p.atkM += 0.06;
+  if (id === 'collector') p.xpM += 0.1;
+  if (id === 'cooldown') p.cdM = Math.max(0.55, p.cdM - 0.05);
+}
+
+// Jump / Dodge / Sprint actions (matching PlayerController.cs)
+function doJump() {
+  if (!run || state !== 'playing') return;
+  if (run.p.grounded && run.p.dashT <= 0) {
+    run.p.vy = 7.6; run.p.grounded = false;
+    spawnBurst(run.p.x, run.p.z, '#c7b29c', 6);
+    sfx(260, 0.12, 'triangle', 0.05, 520);
+  }
+}
+function doDodge() {
+  if (!run || state !== 'playing') return;
+  const p = run.p;
+  if (p.dashCd > 0 || p.dashT > 0) return;
+  let dx = joyVec.x, dz = -joyVec.y;
+  if (keys.w || keys.arrowup) dz += 1;
+  if (keys.s || keys.arrowdown) dz -= 1;
+  if (keys.a || keys.arrowleft) dx -= 1;
+  if (keys.d || keys.arrowright) dx += 1;
+  const l = Math.hypot(dx, dz);
+  if (l > 0.05) { p.dashX = dx / l; p.dashZ = dz / l; }
+  else { p.dashX = Math.sin(p.yaw); p.dashZ = Math.cos(p.yaw); }
+  p.dashT = 0.22; p.dashCd = 1.6; p.invuln = Math.max(p.invuln, 0.3);
+  run.fx.push({ kind: 'ring', x: p.x, z: p.z, r: 1.5, color: '#ff9b3a', life: 0.24, maxLife: 0.24 });
+  sfx(340, 0.14, 'sawtooth', 0.05, 140);
+}
+function toggleRun() {
+  if (!run) return;
+  run.autoRun = !run.autoRun;
+  document.getElementById('btn-run').classList.toggle('on', run.autoRun);
+}
+
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (activeTab !== 'play-tab') return;
+  if (k === ' ') { e.preventDefault(); doJump(); }
+  if (k === 'e' || k === 'control') doDodge();
+  if (k === 'escape' && (state === 'playing' || state === 'paused')) togglePause();
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+document.getElementById('btn-jump').addEventListener('click', doJump);
+document.getElementById('btn-dodge').addEventListener('click', doDodge);
+document.getElementById('btn-run').addEventListener('click', toggleRun);
+document.getElementById('btn-play').addEventListener('click', startGame);
+document.getElementById('btn-resume').addEventListener('click', togglePause);
+document.getElementById('btn-restart').addEventListener('click', startGame);
+document.getElementById('btn-menu').addEventListener('click', () => {
+  state = 'menu';
+  document.getElementById('pause-overlay').classList.remove('show');
+  document.getElementById('menu-overlay').classList.add('show');
+});
+document.getElementById('t-pause').addEventListener('click', togglePause);
+document.getElementById('t-surge').addEventListener('click', () => {
+  if (!run || state !== 'playing') return;
+  run.surgeOn = true; run.surgeT = 16; run.nextSurge = run.time + 52;
+  spawnBurst(run.p.x, run.p.z, '#ff6315', 16); sfx(150, 0.35, 'sawtooth', 0.07, 90);
+});
+document.getElementById('t-boss').addEventListener('click', () => {
+  if (!run || state !== 'playing') return;
+  if (!run.enemies.some(e => e.isBoss)) spawnBoss();
+});
+document.getElementById('t-lvl').addEventListener('click', () => {
+  if (!run || state !== 'playing') return;
+  openLevelUp();
+});
+document.getElementById('t-wpns').addEventListener('click', () => {
+  if (!run || state !== 'playing') return;
+  for (const w of WEAPONS.filter(x => !x.evo)) {
+    if (!run.weapons.some(rw => rw.id === w.id)) run.weapons.push({ id: w.id, data: w, cd: 0.15 });
+  }
+  updateHud(); sfx(620, 0.18, 'triangle', 0.06, 980);
+});
+
+// Joystick
+const joy = document.getElementById('joystick'), knob = document.getElementById('joystick-knob');
+let jPtr = null;
+function moveJoy(e) {
+  const r = joy.getBoundingClientRect();
+  const dx = e.clientX - (r.left + r.width/2), dy = e.clientY - (r.top + r.height/2);
+  const maxD = 32, d = Math.hypot(dx, dy), cl = Math.min(d, maxD);
+  const nx = d > 0 ? dx/d : 0, ny = d > 0 ? dy/d : 0;
+  knob.style.transform = 'translate(' + (nx*cl) + 'px,' + (ny*cl) + 'px)';
+  joyVec.x = nx * (cl/maxD); joyVec.y = ny * (cl/maxD);
+}
+joy.addEventListener('pointerdown', e => { jPtr = e.pointerId; joy.setPointerCapture(e.pointerId); moveJoy(e); });
+joy.addEventListener('pointermove', e => { if (e.pointerId === jPtr) moveJoy(e); });
+joy.addEventListener('pointerup', e => { if (e.pointerId === jPtr) { jPtr = null; joyVec.x = 0; joyVec.y = 0; knob.style.transform = 'translate(0,0)'; } });
+
+function togglePause() {
+  if (state === 'playing') {
+    state = 'paused';
+    document.getElementById('res-banner').style.display = 'none';
+    document.getElementById('p-title').textContent = 'Paused';
+    document.getElementById('p-sub').textContent = 'The hunt waits.';
+    document.getElementById('btn-resume').style.display = '';
+    document.getElementById('pause-overlay').classList.add('show');
+  } else if (state === 'paused') {
+    state = 'playing';
+    document.getElementById('pause-overlay').classList.remove('show');
+  }
+}
+
+function endRun(win) {
+  state = 'ended';
+  if (win) run.shards += 50;
+  const b = document.getElementById('res-banner');
+  b.src = win ? '/assets/ashen.jpg' : '/assets/warden.jpg';
+  b.style.display = 'block';
+  document.getElementById('p-title').textContent = win ? 'Victory — Warden Slain!' : 'Fallen in the Ash';
+  document.getElementById('p-sub').textContent = 'Kills: ' + run.kills + ' · Lv.' + run.p.lvl + ' · Surges: ' + run.surges + ' · Shards: ' + run.shards;
+  document.getElementById('btn-resume').style.display = 'none';
+  document.getElementById('pause-overlay').classList.add('show');
+  sfx(win ? 440 : 180, 0.4, win ? 'triangle' : 'sawtooth', 0.07, win ? 880 : 75);
+  updateHud();
+}
+
+function spawnEnemy(id) {
+  const data = ENEMIES.find(e => e.id === id) || ENEMIES[0];
+  const ang = Math.random() * Math.PI * 2, dist = 13 + Math.random() * 7;
+  run.enemies.push({
+    id: data.id, data, isBoss: false,
+    x: clamp(run.p.x + Math.cos(ang)*dist, -ARENA_R+2, ARENA_R-2),
+    z: clamp(run.p.z + Math.sin(ang)*dist, -ARENA_R+2, ARENA_R-2),
+    yaw: 0, walk: Math.random()*6, hp: data.hp, maxHp: data.hp,
+    flash: 0, atkCd: 1.4 + Math.random()*1.4, r: data.r
+  });
+}
+
+function spawnBoss() {
+  run.bossSpawned = true;
+  const ang = Math.random() * Math.PI * 2;
+  const x = clamp(run.p.x + Math.cos(ang)*11, -ARENA_R+4, ARENA_R-4);
+  const z = clamp(run.p.z + Math.sin(ang)*11, -ARENA_R+4, ARENA_R-4);
+  run.enemies.push({
+    id: 'ashwarden',
+    data: { id: 'ashwarden', name: 'Ash Warden', hp: 900, speed: 1.85, dmg: 24, xp: 35, scale: 1.15 },
+    isBoss: true, x, z, yaw: 0, walk: 0, hp: 900, maxHp: 900,
+    flash: 0, atkCd: 1.8, pat: 0, r: 1.55
+  });
+  run.shake = 0.55;
+  spawnBurst(x, z, '#ff4820', 24);
+  sfx(95, 0.55, 'sawtooth', 0.09, 55);
+}
+
+function spawnBurst(x, z, color, count) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random()*Math.PI*2, s = 1.4 + Math.random()*5.2;
+    run.fx.push({ kind: 'pt', x, z, vx: Math.cos(a)*s, vz: Math.sin(a)*s, life: 0.25 + Math.random()*0.25, maxLife: 0.5, color, sz: 2.5 + Math.random()*3 });
+  }
+}
+
+function dmgEnemy(e, amt) {
+  const n = Math.round(amt);
+  e.hp -= n; e.flash = 0.12;
+  if (run.dmgNums.length < 36) run.dmgNums.push({ x: e.x + (Math.random()-0.5)*0.5, z: e.z, y: 1.8, txt: String(n), life: 0.55, color: e.isBoss ? '#ffbe6b' : '#fff' });
+  if (e.hp <= 0) {
+    spawnBurst(e.x, e.z, e.isBoss ? '#ff9429' : '#e05a26', e.isBoss ? 28 : 8);
+    run.kills++; run.shards += 1;
+    run.orbs.push({ x: e.x, z: e.z, val: e.data.xp * (run.surgeOn ? 1.35 : 1) });
+    sfx(e.isBoss ? 120 : 280, e.isBoss ? 0.45 : 0.06, 'square', 0.03, 90);
+    if (e.isBoss) endRun(true);
+  }
+}
+
+function dmgPlayer(amt, lowAttack = false) {
+  const p = run.p;
+  if (lowAttack && p.y > 0.55) return; // JUMP clears low ground strikes!
+  if (p.invuln > 0) return;
+  p.hp = Math.max(0, p.hp - amt);
+  p.invuln = 0.45; p.flash = 0.22; run.shake = 0.35;
+  spawnBurst(p.x, p.z, '#ff3a24', 7);
+  sfx(140, 0.15, 'sawtooth', 0.06, 80);
+  if (p.hp <= 0) endRun(false);
+}
+
+function nearest(x, z, rng) {
+  let best = null, bd2 = rng * rng;
+  for (const e of run.enemies) {
+    if (e.hp <= 0) continue;
+    const d2 = (e.x - x)**2 + (e.z - z)**2;
+    if (d2 < bd2) { bd2 = d2; best = e; }
+  }
+  return best;
+}
+
+function openLevelUp() {
+  state = 'levelup';
+  run.p.lvl++; run.p.xp = 0; run.p.xpNext = Math.round(run.p.xpNext * 1.3 + 2);
+  sfx(523, 0.24, 'triangle', 0.06, 784);
+  const pool = [];
+  for (const pas of PASSIVES) {
+    const cur = run.passives[pas.id] || 0;
+    if (cur < pas.max) pool.push({ kind: 'pas', id: pas.id, title: pas.name, meta: pas.stat + ' · Lv.' + (cur+1), desc: pas.desc, icon: pas.id });
+  }
+  pool.push({ kind: 'heal', id: 'field_dressing', title: 'Field Dressing', meta: 'Instant Restore', desc: 'Restore 30 health immediately.', icon: 'field_dressing' });
+  for (const w of WEAPONS) {
+    if (!w.evo && w.id !== 'cinderbolt' && !run.weapons.some(rw => rw.id === w.id)) {
+      pool.push({ kind: 'wpn', id: w.id, title: w.name, meta: 'Weapon · ' + w.type, desc: w.desc, icon: w.id });
+    }
+  }
+  if ((run.passives.tempered || 0) >= 3 && run.weapons.some(w => w.id === 'cinderbolt')) {
+    pool.push({ kind: 'evo', from: 'cinderbolt', id: 'ashstorm', title: 'EVOLVE: Ashstorm', meta: '3-Shot Evolution', desc: 'Replaces Cinderbolt with a blazing fan.', icon: 'ashstorm', evo: true });
+  }
+  if ((run.passives.vitality || 0) >= 3 && run.weapons.some(w => w.id === 'gravecleaver')) {
+    pool.push({ kind: 'evo', from: 'gravecleaver', id: 'last_rite', title: 'EVOLVE: Last Rite', meta: 'Sweep Evolution', desc: 'Replaces Gravecleaver with a wide arc.', icon: 'last_rite', evo: true });
+  }
+  for (let i = pool.length - 1; i > 0; i--) { const j = (Math.random()*(i+1))|0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const choices = pool.slice(0, 3);
+  const grid = document.getElementById('upg-grid');
+  grid.innerHTML = choices.map((c, idx) =>
+    '<button class="upg-card' + (c.evo?' evo':'') + '" data-i="' + idx + '">' +
+    '<div class="upg-head"><img src="/assets/crest_' + c.icon + '.png" alt="" />' +
+    '<div><div class="title">' + c.title + '</div><div class="meta">' + c.meta + '</div></div></div>' +
+    '<div class="desc">' + c.desc + '</div></button>'
+  ).join('');
+  grid.querySelectorAll('.upg-card').forEach(btn => btn.addEventListener('click', () => {
+    const c = choices[+btn.dataset.i];
+    if (c.kind === 'pas') { run.passives[c.id] = (run.passives[c.id]||0) + 1; applyPassive(c.id); }
+    else if (c.kind === 'heal') run.p.hp = Math.min(run.p.maxHp, run.p.hp + 30);
+    else if (c.kind === 'wpn') { const w = WEAPONS.find(x => x.id === c.id); run.weapons.push({ id: w.id, data: w, cd: 0.15 }); }
+    else if (c.kind === 'evo') { const w = WEAPONS.find(x => x.id === c.id); const slot = run.weapons.find(x => x.id === c.from); if (slot) { slot.id = w.id; slot.data = w; slot.cd = 0.1; } }
+    document.getElementById('lvl-overlay').classList.remove('show');
+    state = 'playing'; updateHud();
+  }));
+  document.getElementById('lvl-overlay').classList.add('show');
+}
+
+function step(dt) {
+  // Drift ash everywhere
+  for (const f of ashFlakes) { f.x = (f.x + f.vx * dt) % 1; f.y = (f.y + f.vy * dt) % 1; }
+  if (activeTab !== 'play-tab' || state !== 'playing' || !run) return;
+  const p = run.p;
+  run.time += dt;
+  p.invuln = Math.max(0, p.invuln - dt);
+  p.flash = Math.max(0, p.flash - dt);
+  p.dashCd = Math.max(0, p.dashCd - dt);
+  run.shake = Math.max(0, run.shake - dt * 1.6);
+
+  // Jump physics (y = 0 ground, vy = 7.6, g = 12)
+  if (!p.grounded) {
+    p.y += p.vy * dt; p.vy -= 12 * dt;
+    if (p.y <= 0) { p.y = 0; p.vy = 0; p.grounded = true; }
+  }
+
+  // Movement (Sprint 1.32x, Dodge 17 speed)
+  let ix = joyVec.x, iz = -joyVec.y;
+  if (keys.w || keys.arrowup) iz += 1;
+  if (keys.s || keys.arrowdown) iz -= 1;
+  if (keys.a || keys.arrowleft) ix -= 1;
+  if (keys.d || keys.arrowright) ix += 1;
+  const il = Math.hypot(ix, iz);
+  if (il > 1) { ix /= il; iz /= il; }
+  const sprinting = run.autoRun || keys.shift;
+  if (p.dashT > 0) {
+    p.dashT -= dt;
+    p.x += p.dashX * 17 * dt; p.z += p.dashZ * 17 * dt;
+    p.yaw = Math.atan2(p.dashX, p.dashZ);
+    if (Math.random() < 0.7) run.ghosts.push({ x: p.x, z: p.z, y: p.y, yaw: p.yaw, life: 0.18 });
+  } else if (il > 0.02) {
+    const spd = p.speed * (sprinting ? 1.32 : 1);
+    p.x += ix * spd * dt; p.z += iz * spd * dt;
+    p.yaw = Math.atan2(ix, iz);
+    p.moving = true; p.walk += dt * (sprinting ? 15 : 11);
+  } else { p.moving = false; }
+
+  // Clamp arena & push out of pyres/relics
+  const pd = Math.hypot(p.x, p.z);
+  if (pd > ARENA_R - 1.2) { p.x *= (ARENA_R - 1.2)/pd; p.z *= (ARENA_R - 1.2)/pd; }
+  for (const lm of LANDMARKS) {
+    if (!lm.r) continue;
+    const dx = p.x - lm.x, dz = p.z - lm.z, d = Math.hypot(dx, dz), m = lm.r + 0.45;
+    if (d < m && d > 0.001) { p.x = lm.x + dx/d*m; p.z = lm.z + dz/d*m; }
+  }
+
+  // Camera follow
+  const a = 1 - Math.exp(-8.5 * dt);
+  run.camX += (p.x - run.camX) * a; run.camZ += (p.z - run.camZ) * a;
+
+  // Surge
+  if (run.surgeOn) {
+    run.surgeT -= dt;
+    if (run.surgeT <= 0) { run.surgeOn = false; run.surges++; run.shards += 8; }
+  } else if (run.time >= run.nextSurge) {
+    run.surgeOn = true; run.surgeT = 16; run.nextSurge = run.time + 52;
+    sfx(150, 0.3, 'sawtooth', 0.06, 95);
+  }
+  if (!run.bossSpawned && run.time >= 300) spawnBoss();
+
+  // Spawner
+  run.spawnT -= dt;
+  if (run.spawnT <= 0 && run.enemies.length < (run.surgeOn ? 48 : 30)) {
+    const r = Math.random();
+    if (run.surgeOn && r < 0.2) spawnEnemy('cinderelite');
+    else if (run.time > 18 && r < 0.32) spawnEnemy('ashcaller');
+    else if (run.time > 30 && r < 0.46) spawnEnemy('hollowmire');
+    else if (r < 0.64) spawnEnemy('cinderstalker');
+    else if (r < 0.78) spawnEnemy('slagbound');
+    else spawnEnemy('ashling');
+    run.spawnT = run.surgeOn ? 0.52 : Math.max(0.65, 1.4 - run.time / 180);
+  }
+
+  // Auto-weapons
+  run.orbitAng += dt * 3.2; run.orbitCd -= dt;
+  for (const ws of run.weapons) {
+    const w = ws.data; ws.cd -= dt;
+    if (w.type === 'Orbit') {
+      if (run.orbitCd <= 0) {
+        const o1x = p.x + Math.cos(run.orbitAng)*w.range, o1z = p.z + Math.sin(run.orbitAng)*w.range;
+        const o2x = p.x + Math.cos(run.orbitAng+Math.PI)*w.range, o2z = p.z + Math.sin(run.orbitAng+Math.PI)*w.range;
+        for (const e of run.enemies) {
+          if (e.hp > 0 && (Math.hypot(e.x-o1x, e.z-o1z) < e.r+0.9 || Math.hypot(e.x-o2x, e.z-o2z) < e.r+0.9)) dmgEnemy(e, w.dmg * p.dmgM);
+        }
+        run.orbitCd = w.cd * p.cdM;
+      }
+      continue;
+    }
+    if (ws.cd > 0) continue;
+    const t = nearest(p.x, p.z, w.range);
+    if (!t) continue;
+    ws.cd = Math.max(0.14, (w.cd / p.atkM) * p.cdM);
+    const dmg = w.dmg * p.dmgM, ang = Math.atan2(t.z - p.z, t.x - p.x);
+
+    if (w.type === 'Projectile') {
+      const cnt = w.count || 1;
+      for (let i = 0; i < cnt; i++) {
+        const oa = ang + (cnt > 1 ? (i - (cnt-1)/2) * 0.2 : 0);
+        run.proj.push({ x: p.x, z: p.z, vx: Math.cos(oa)*w.speed, vz: Math.sin(oa)*w.speed, dmg: dmg*(w.mult||1), life: 1.05, col: w.evo ? '#ffcf5c' : '#ff7b29' });
+      }
+      sfx(w.evo ? 680 : 540, 0.05, 'triangle', 0.025, 260);
+    } else if (w.type === 'Directional') {
+      const fx = Math.cos(ang), fz = Math.sin(ang), thr = w.dot ?? 0.3;
+      run.fx.push({ kind: 'slash', x: p.x, z: p.z, ang, r: w.range, wide: thr < 0.1, life: 0.2, maxLife: 0.2 });
+      for (const e of run.enemies) {
+        if (e.hp <= 0) continue;
+        const ex = e.x - p.x, ez = e.z - p.z, ed = Math.hypot(ex, ez);
+        if (ed <= w.range + e.r && ed > 0.01 && (ex*fx + ez*fz)/ed >= thr) dmgEnemy(e, dmg);
+      }
+    } else if (w.type === 'Area') {
+      run.fx.push({ kind: 'ring', x: t.x, z: t.z, r: 2.9, color: '#ff6315', life: 0.32, maxLife: 0.32 });
+      for (const e of run.enemies) if (e.hp > 0 && Math.hypot(e.x-t.x, e.z-t.z) <= 2.9 + e.r) dmgEnemy(e, dmg);
+    } else if (w.type === 'Chain') {
+      let cx = p.x, cz = p.z, hit = new Set(), ct = t;
+      for (let h = 0; h < 3 && ct; h++) {
+        hit.add(ct);
+        run.fx.push({ kind: 'bolt', x1: cx, z1: cz, x2: ct.x, z2: ct.z, life: 0.18, maxLife: 0.18 });
+        dmgEnemy(ct, dmg * (1 - h*0.18));
+        cx = ct.x; cz = ct.z;
+        ct = run.enemies.find(e => e.hp > 0 && !hit.has(e) && Math.hypot(e.x-cx, e.z-cz) < 6.5);
+      }
+    } else if (w.type === 'Ground') {
+      run.hazards.push({ x: t.x, z: t.z, r: 2.8, t: 0.62, max: 0.62, dmg, friendly: true, col: '#ffb84d' });
+    }
+  }
+
+  // Hazards
+  for (let i = run.hazards.length - 1; i >= 0; i--) {
+    const h = run.hazards[i]; h.t -= dt;
+    if (h.t <= 0) {
+      spawnBurst(h.x, h.z, h.col, 12);
+      run.fx.push({ kind: 'ring', x: h.x, z: h.z, r: h.r, color: h.col, life: 0.25, maxLife: 0.25 });
+      if (h.friendly) { for (const e of run.enemies) if (e.hp > 0 && Math.hypot(e.x-h.x, e.z-h.z) <= h.r + e.r) dmgEnemy(e, h.dmg); }
+      else { if (Math.hypot(p.x-h.x, p.z-h.z) <= h.r + 0.45) dmgPlayer(h.dmg, true); }
+      run.hazards.splice(i, 1);
+    }
+  }
+
+  // Projectiles
+  for (let i = run.proj.length - 1; i >= 0; i--) {
+    const pr = run.proj[i]; pr.x += pr.vx*dt; pr.z += pr.vz*dt; pr.life -= dt;
+    let dead = pr.life <= 0;
+    if (!dead) for (const e of run.enemies) if (e.hp > 0 && Math.hypot(e.x-pr.x, e.z-pr.z) <= e.r + 0.5) { dmgEnemy(e, pr.dmg); dead = true; break; }
+    if (dead) run.proj.splice(i, 1);
+  }
+  for (let i = run.eProj.length - 1; i >= 0; i--) {
+    const ep = run.eProj[i]; ep.x += ep.vx*dt; ep.z += ep.vz*dt; ep.life -= dt;
+    if (Math.hypot(p.x-ep.x, p.z-ep.z) <= 0.6 && p.y < 0.85) { dmgPlayer(ep.dmg, false); run.eProj.splice(i, 1); continue; }
+    if (ep.life <= 0) run.eProj.splice(i, 1);
+  }
+
+  // Enemies
+  const sSpd = run.surgeOn ? 1.24 : 1;
+  for (let i = run.enemies.length - 1; i >= 0; i--) {
+    const e = run.enemies[i];
+    if (e.hp <= 0) { run.enemies.splice(i, 1); continue; }
+    e.flash = Math.max(0, e.flash - dt); e.walk += dt * 10;
+    const dx = p.x - e.x, dz = p.z - e.z, dist = Math.hypot(dx, dz) || 1;
+    if (dist > (e.id === 'ashcaller' ? 8.2 : 0.4)) { e.x += dx/dist * e.data.speed * sSpd * dt; e.z += dz/dist * e.data.speed * sSpd * dt; }
+    e.yaw = Math.atan2(dx, dz);
+    if (dist < e.r + 0.52) dmgPlayer(e.data.dmg, false);
+    e.atkCd -= dt;
+    if (e.atkCd <= 0) {
+      if (e.isBoss) {
+        const p2 = e.hp / e.maxHp <= 0.5, pat = (e.pat++) % (p2 ? 3 : 2);
+        if (!p2 || pat === 0) run.hazards.push({ x: p.x, z: p.z, r: p2 ? 3.5 : 2.9, t: p2 ? 0.72 : 0.9, max: p2 ? 0.72 : 0.9, dmg: p2 ? 32 : 24, friendly: false, col: '#ff3314' });
+        else if (pat === 1) { const b = Math.atan2(dz, dx); for (let k=-2;k<=2;k++) { const a2 = b + k*0.24; run.eProj.push({ x: e.x, z: e.z, vx: Math.cos(a2)*8.6, vz: Math.sin(a2)*8.6, dmg: 13, life: 3, col: '#ff5233' }); } }
+        else { for (let k=0;k<14;k++) { const a2 = k*Math.PI*2/14; run.eProj.push({ x: e.x, z: e.z, vx: Math.cos(a2)*7.2, vz: Math.sin(a2)*7.2, dmg: 14, life: 3.5, col: '#ff9c29' }); } }
+        e.atkCd = p2 ? 2.5 : 4.0;
+      } else if (e.id === 'ashcaller' && dist < 14) { run.eProj.push({ x: e.x, z: e.z, vx: dx/dist*6.5, vz: dz/dist*6.5, dmg: 9, life: 3, col: '#ce69ff' }); e.atkCd = 2.8; }
+      else if (e.id === 'hollowmire' && dist < 12) { run.hazards.push({ x: p.x, z: p.z, r: 2.1, t: 0.95, max: 0.95, dmg: 12, friendly: false, col: '#5bff95' }); e.atkCd = 3.8; }
+      else if (e.id === 'cinderelite' && dist < 13) { for (let k=0;k<8;k++) { const a2 = k*Math.PI*2/8; run.eProj.push({ x: e.x, z: e.z, vx: Math.cos(a2)*5.8, vz: Math.sin(a2)*5.8, dmg: 12, life: 2.5, col: '#ff3648' }); } e.atkCd = 3.3; }
+      else e.atkCd = 1.4;
+    }
+  }
+
+  // Orbs
+  for (let i = run.orbs.length - 1; i >= 0; i--) {
+    const o = run.orbs[i], dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz);
+    if (d < 4.6 && d > 0.01) { o.x += dx/d*10*dt; o.z += dz/d*10*dt; }
+    if (d < 0.78) {
+      p.xp += o.val * p.xpM; run.orbs.splice(i, 1);
+      sfx(780, 0.05, 'sine', 0.03, 1080);
+      if (p.xp >= p.xpNext) openLevelUp();
+    }
+  }
+
+  // FX / Damage numbers / Dash ghosts
+  for (let i = run.fx.length - 1; i >= 0; i--) { const f = run.fx[i]; f.life -= dt; if (f.kind==='pt') { f.x += f.vx*dt; f.z += f.vz*dt; f.vx*=0.91; f.vz*=0.91; } if (f.life <= 0) run.fx.splice(i, 1); }
+  for (let i = run.dmgNums.length - 1; i >= 0; i--) { const d = run.dmgNums[i]; d.life -= dt; d.y += dt * 1.9; if (d.life <= 0) run.dmgNums.splice(i, 1); }
+  for (let i = run.ghosts.length - 1; i >= 0; i--) { run.ghosts[i].life -= dt; if (run.ghosts[i].life <= 0) run.ghosts.splice(i, 1); }
+
+  updateHud();
+}
+
+function updateHud() {
+  if (!run) return;
+  const p = run.p;
+  document.getElementById('hp-fill').style.width = (p.hp/p.maxHp*100) + '%';
+  document.getElementById('hp-txt').textContent = Math.ceil(p.hp) + '/' + Math.ceil(p.maxHp);
+  document.getElementById('xp-fill').style.width = clamp(p.xp/p.xpNext*100, 0, 100) + '%';
+  document.getElementById('xp-txt').textContent = 'Lv.' + p.lvl;
+  document.getElementById('timer').textContent = String((run.time/60)|0).padStart(2,'0') + ':' + String((run.time%60)|0).padStart(2,'0');
+  document.getElementById('kills').textContent = run.kills;
+  document.getElementById('shards').textContent = run.shards;
+  document.getElementById('surges').textContent = run.surges;
+  document.getElementById('surge-banner').style.display = run.surgeOn ? 'inline-block' : 'none';
+  const boss = run.enemies.find(e => e.isBoss);
+  document.getElementById('boss-wrap').style.display = boss ? 'block' : 'none';
+  if (boss) {
+    document.getElementById('boss-title').textContent = 'ASH WARDEN — PHASE ' + (boss.hp/boss.maxHp <= 0.5 ? '2' : '1');
+    document.getElementById('boss-fill').style.width = clamp(boss.hp/boss.maxHp*100, 0, 100) + '%';
+  }
+  const dBtn = document.getElementById('btn-dodge');
+  const dCd = document.getElementById('dodge-cd');
+  if (p.dashCd > 0) { dBtn.classList.add('cd'); dCd.textContent = p.dashCd.toFixed(1); document.getElementById('dodge-lbl').style.opacity = '0.25'; }
+  else { dBtn.classList.remove('cd'); dCd.textContent = ''; document.getElementById('dodge-lbl').style.opacity = '1'; }
+  document.getElementById('weapon-bar').innerHTML = run.weapons.map(ws =>
+    '<div class="wpn-slot' + (ws.data.evo?' evo':'') + '"><img src="/assets/crest_' + ws.id + '.png" alt="" />' +
+    '<div><div class="wn">' + ws.data.name + '</div><div class="wt">' + ws.data.type + '</div></div></div>'
+  ).join('');
+}
+
+function w2s(wx, wz, w, h, cx, cz) { return [w*0.5 + (wx - cx)*PPM, h*0.52 - (wz - cz)*PPM*TILT]; }
+function dirIdx(yaw) { return ((Math.round((yaw / (Math.PI*2)) * DIRS) % DIRS) + DIRS) % DIRS; }
+
+function renderArena(ts) {
+  if (activeTab !== 'play-tab') return;
+  const w = aCanvas.clientWidth, h = aCanvas.clientHeight;
+  aCtx.clearRect(0, 0, w, h);
+  const cx = run ? run.camX + (run.shake > 0 ? (Math.random()-0.5)*run.shake*1.2 : 0) : 0;
+  const cz = run ? run.camZ + (run.shake > 0 ? (Math.random()-0.5)*run.shake*1.2 : 0) : 0;
+
+  // Stone tiled ground
+  aCtx.save();
+  if (stonePattern) {
+    aCtx.translate(-cx * PPM, cz * PPM * TILT);
+    aCtx.fillStyle = stonePattern;
+    aCtx.fillRect(cx * PPM - 10, -cz * PPM * TILT - 10, w + 20, h + 20);
+  } else {
+    aCtx.fillStyle = '#221c19'; aCtx.fillRect(0, 0, w, h);
+  }
+  aCtx.restore();
+
+  // Warm arena boundary ring
+  const [acx, acy] = w2s(0, 0, w, h, cx, cz);
+  aCtx.strokeStyle = 'rgba(231,171,86,0.34)'; aCtx.lineWidth = 3;
+  aCtx.beginPath(); aCtx.ellipse(acx, acy, ARENA_R*PPM, ARENA_R*PPM*TILT, 0, 0, Math.PI*2); aCtx.stroke();
+
+  if (!run) return;
+
+  // Hazards (telegraphs)
+  for (const hz of run.hazards) {
+    const [sx, sy] = w2s(hz.x, hz.z, w, h, cx, cz);
+    const pr = 1 - hz.t / hz.max;
+    aCtx.save();
+    aCtx.strokeStyle = hz.col; aCtx.lineWidth = 2.5;
+    aCtx.beginPath(); aCtx.ellipse(sx, sy, hz.r*PPM, hz.r*PPM*TILT, 0, 0, Math.PI*2); aCtx.stroke();
+    aCtx.fillStyle = hz.col; aCtx.globalAlpha = 0.2 + pr*0.28;
+    aCtx.beginPath(); aCtx.ellipse(sx, sy, hz.r*PPM*pr, hz.r*PPM*TILT*pr, 0, 0, Math.PI*2); aCtx.fill();
+    aCtx.restore();
+  }
+
+  // XP Prisms
+  for (const o of run.orbs) {
+    const [ox, oy] = w2s(o.x, o.z, w, h, cx, cz);
+    const bob = Math.sin(ts * 0.006 + o.x) * 3;
+    const sp = SPRITES.prism && SPRITES.prism[0];
+    if (sp) aCtx.drawImage(sp, ox - 14, oy - 34 + bob, 28, 28);
+    else { aCtx.fillStyle = '#4ffaff'; aCtx.beginPath(); aCtx.arc(ox, oy, 5, 0, Math.PI*2); aCtx.fill(); }
+  }
+
+  // Depth-sorted entities
+  const items = [];
+  for (const lm of LANDMARKS) {
+    const [sx, sy] = w2s(lm.x, lm.z, w, h, cx, cz);
+    if (sx < -220 || sx > w + 220 || sy < -220 || sy > h + 220) continue;
+    items.push({ z: lm.z, draw: () => {
+      if (lm.fire) {
+        const pulse = 0.92 + Math.sin(ts * 0.009 + lm.x) * 0.1;
+        const g = aCtx.createRadialGradient(sx, sy - 6, 4, sx, sy - 6, 95 * pulse);
+        g.addColorStop(0, 'rgba(255,115,36,0.34)'); g.addColorStop(1, 'rgba(255,115,36,0)');
+        aCtx.fillStyle = g; aCtx.beginPath(); aCtx.arc(sx, sy - 6, 95 * pulse, 0, Math.PI*2); aCtx.fill();
+      }
+      const sp = SPRITES[lm.id] && SPRITES[lm.id][0];
+      if (sp) {
+        const sw = sp.width * lm.sx * 0.85, sh = sp.height * lm.sy * 0.85;
+        aCtx.drawImage(sp, sx - sw/2, sy - sh * 0.84, sw, sh);
+      }
+    }});
+  }
+
+  // Dash ghosts
+  for (const gh of run.ghosts) {
+    const [gx, gy] = w2s(gh.x, gh.z, w, h, cx, cz);
+    const sp = SPRITES[run.surv.id][dirIdx(gh.yaw)];
+    items.push({ z: gh.z - 0.1, draw: () => {
+      aCtx.save(); aCtx.globalAlpha = gh.life * 2.2;
+      aCtx.drawImage(sp, gx - sp.width*0.42, gy - sp.height*0.72 - gh.y*16, sp.width*0.84, sp.height*0.84);
+      aCtx.restore();
+    }});
+  }
+
+  // Player
+  const p = run.p;
+  const [px, py] = w2s(p.x, p.z, w, h, cx, cz);
+  const pBob = p.moving && p.grounded ? Math.abs(Math.sin(p.walk)) * 5 : 0;
+  items.push({ z: p.z, draw: () => {
+    const shScale = clamp(1 - p.y * 0.18, 0.45, 1);
+    aCtx.fillStyle = 'rgba(0,0,0,0.48)';
+    aCtx.beginPath(); aCtx.ellipse(px, py + 2, 18 * shScale, 7.5 * shScale, 0, 0, Math.PI*2); aCtx.fill();
+    const set = p.flash > 0.05 ? SPRITES[run.surv.id + '_flash'] : SPRITES[run.surv.id];
+    const sp = set[dirIdx(p.yaw)];
+    const dw = sp.width * 0.86, dh = sp.height * 0.86;
+    aCtx.drawImage(sp, px - dw/2, py - dh*0.82 - p.y*18 - pBob, dw, dh);
+  }});
+
+  // Enemies
+  for (const e of run.enemies) {
+    const [ex, ey] = w2s(e.x, e.z, w, h, cx, cz);
+    if (ex < -160 || ex > w + 160 || ey < -160 || ey > h + 160) continue;
+    const eBob = Math.abs(Math.sin(e.walk)) * 3;
+    items.push({ z: e.z, draw: () => {
+      aCtx.fillStyle = 'rgba(0,0,0,0.42)';
+      aCtx.beginPath(); aCtx.ellipse(ex, ey + 2, e.r*22, e.r*9, 0, 0, Math.PI*2); aCtx.fill();
+      const set = e.flash > 0.05 ? SPRITES[e.id + '_flash'] : SPRITES[e.id];
+      const sp = set[dirIdx(e.yaw)];
+      const sc = e.isBoss ? 0.96 : 0.82 * (e.data.scale || 1);
+      const dw = sp.width * sc, dh = sp.height * sc;
+      aCtx.drawImage(sp, ex - dw/2, ey - dh*0.82 - eBob, dw, dh);
+      if (!e.isBoss && e.hp < e.maxHp) {
+        aCtx.fillStyle = 'rgba(0,0,0,0.65)'; aCtx.fillRect(ex - 16, ey - dh*0.78 - 6, 32, 4);
+        aCtx.fillStyle = '#ff4b2b'; aCtx.fillRect(ex - 16, ey - dh*0.78 - 6, 32 * clamp(e.hp/e.maxHp, 0, 1), 4);
+      }
+    }});
+  }
+
+  items.sort((a, b) => b.z - a.z);
+  for (const it of items) it.draw();
+
+  // Orbit Shards
+  const orb = run.weapons.find(ws => ws.data.type === 'Orbit');
+  if (orb) {
+    for (let k = 0; k < 2; k++) {
+      const a = run.orbitAng + k*Math.PI;
+      const [ox, oy] = w2s(p.x + Math.cos(a)*orb.data.range, p.z + Math.sin(a)*orb.data.range, w, h, cx, cz);
+      aCtx.fillStyle = '#58e8ff'; aCtx.shadowColor = '#58e8ff'; aCtx.shadowBlur = 12;
+      aCtx.beginPath(); aCtx.arc(ox, oy - 14 - p.y*12, 8, 0, Math.PI*2); aCtx.fill();
+      aCtx.shadowBlur = 0;
+    }
+  }
+
+  // Projectiles
+  for (const pr of run.proj) {
+    const [sx, sy] = w2s(pr.x, pr.z, w, h, cx, cz);
+    aCtx.fillStyle = pr.col; aCtx.shadowColor = pr.col; aCtx.shadowBlur = 10;
+    aCtx.beginPath(); aCtx.arc(sx, sy - 14, 5.5, 0, Math.PI*2); aCtx.fill();
+    aCtx.shadowBlur = 0;
+  }
+  for (const ep of run.eProj) {
+    const [sx, sy] = w2s(ep.x, ep.z, w, h, cx, cz);
+    aCtx.fillStyle = ep.col; aCtx.beginPath(); aCtx.arc(sx, sy - 14, 6, 0, Math.PI*2); aCtx.fill();
+    aCtx.strokeStyle = '#fff'; aCtx.lineWidth = 1.2; aCtx.stroke();
+  }
+
+  // FX
+  for (const f of run.fx) {
+    const t = clamp(f.life/f.maxLife, 0, 1);
+    aCtx.save(); aCtx.globalAlpha = t;
+    if (f.kind === 'pt') { const [sx, sy] = w2s(f.x, f.z, w, h, cx, cz); aCtx.fillStyle = f.color; aCtx.fillRect(sx-f.sz/2, sy-14-f.sz/2, f.sz, f.sz); }
+    else if (f.kind === 'ring') { const [sx, sy] = w2s(f.x, f.z, w, h, cx, cz); aCtx.strokeStyle = f.color; aCtx.lineWidth = 3.5; const r = f.r*PPM*(1.12 - t*0.3); aCtx.beginPath(); aCtx.ellipse(sx, sy, r, r*TILT, 0, 0, Math.PI*2); aCtx.stroke(); }
+    else if (f.kind === 'slash') { const [sx, sy] = w2s(f.x, f.z, w, h, cx, cz); const hf = f.wide?1.5:0.74; aCtx.strokeStyle = f.wide?'#ffde6b':'#fff2d0'; aCtx.lineWidth = f.wide?9:6; aCtx.beginPath(); aCtx.ellipse(sx, sy-14, f.r*PPM, f.r*PPM*TILT, 0, -f.ang-hf, -f.ang+hf); aCtx.stroke(); }
+    else if (f.kind === 'bolt') { const [x1,y1] = w2s(f.x1,f.z1,w,h,cx,cz), [x2,y2] = w2s(f.x2,f.z2,w,h,cx,cz); aCtx.strokeStyle='#ffe06e'; aCtx.lineWidth=3.5; aCtx.beginPath(); aCtx.moveTo(x1,y1-14); aCtx.lineTo((x1+x2)/2+(Math.random()-0.5)*18,(y1+y2)/2-14+(Math.random()-0.5)*14); aCtx.lineTo(x2,y2-14); aCtx.stroke(); }
+    aCtx.restore();
+  }
+
+  // Damage numbers
+  aCtx.font = 'bold 13px system-ui'; aCtx.textAlign = 'center';
+  for (const d of run.dmgNums) {
+    const [sx, sy] = w2s(d.x, d.z, w, h, cx, cz);
+    aCtx.save(); aCtx.globalAlpha = clamp(d.life * 2, 0, 1);
+    aCtx.fillStyle = '#000'; aCtx.fillText(d.txt, sx+1, sy - d.y*16 + 1);
+    aCtx.fillStyle = d.color; aCtx.fillText(d.txt, sx, sy - d.y*16);
+    aCtx.restore();
+  }
+
+  // Drifting ash embers + surge tint
+  aCtx.fillStyle = run.surgeOn ? 'rgba(224,70,25,0.14)' : 'rgba(20,12,8,0.08)';
+  aCtx.fillRect(0, 0, w, h);
+  for (const f of ashFlakes) {
+    aCtx.fillStyle = run.surgeOn ? 'rgba(255,145,65,0.55)' : 'rgba(235,205,175,0.28)';
+    aCtx.fillRect(f.x * w, f.y * h, f.r, f.r);
+  }
+}
+
+function resizeAll() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  for (const [c, ctx] of [[aCanvas, aCtx], [vCanvas, vCtx]]) {
+    const r = c.parentElement.getBoundingClientRect();
+    c.width = Math.max(1, r.width * dpr);
+    c.height = Math.max(1, r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+}
+
+initSurvPicker();
+initViewer();
+resizeAll();
+window.addEventListener('resize', resizeAll);
+
+let prev = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - prev) / 1000); prev = ts;
+  step(dt); renderArena(ts); renderViewer(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,412 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3605364a4abb492498f2371f18acb514, type: 3}
+  m_Name: AshfallContent
+  m_EditorClassIdentifier:
+  survivors:
+  - id: "mara"
+    displayName: "Mara Venn"
+    description: "A disciplined pathfinder who excels at keeping distance."
+    maxHealth: 100
+    moveSpeed: 6.2
+    startingWeaponId: "cinderbolt"
+    startingPassiveId: "fleetfoot"
+    unlockCondition: "Available from the start"
+  - id: "bram"
+    displayName: "Bram Korr"
+    description: "A hardened warden who can withstand punishing encounters."
+    maxHealth: 125
+    moveSpeed: 5.6
+    startingWeaponId: "cinderbolt"
+    startingPassiveId: "vitality"
+    unlockCondition: "Available from the start"
+  weapons:
+  - id: "cinderbolt"
+    displayName: "Cinderbolt"
+    archetype: 0
+    description: "A focused ash projectile seeks the nearest threat."
+    damage: 18
+    attackInterval: 0.8
+    range: 14
+    projectileSpeed: 18
+    maxLevel: 5
+    projectileCount: 1
+    projectileDamageMultiplier: 1
+    directionalDotThreshold: 0.3
+    isEvolution: 0
+  - id: "gravecleaver"
+    displayName: "Gravecleaver"
+    archetype: 1
+    description: "Sweeps a cone toward the nearest foe. Vitality rank 3 unlocks Last Rite."
+    damage: 30
+    attackInterval: 1.15
+    range: 3.5
+    projectileSpeed: 0
+    maxLevel: 5
+    projectileCount: 1
+    projectileDamageMultiplier: 1
+    directionalDotThreshold: 0.3
+    isEvolution: 0
+  - id: "emberwake"
+    displayName: "Emberwake"
+    archetype: 2
+    description: "Ignites an area around the nearest enemy, hitting every foe in the blast."
+    damage: 14
+    attackInterval: 2.4
+    range: 6
+    projectileSpeed: 0
+    maxLevel: 5
+    projectileCount: 1
+    projectileDamageMultiplier: 1
+    directionalDotThreshold: 0.3
+    isEvolution: 0
+  - id: "orbitshard"
+    displayName: "Orbit Shard"
+    archetype: 3
+    description: "Two orbiting shards strike a nearby enemy at short intervals."
+    damage: 12
+    attackInterval: 0.45
+    range: 3
+    projectileSpeed: 0
+    maxLevel: 5
+    projectileCount: 1
+    projectileDamageMultiplier: 1
+    directionalDotThreshold: 0.3
+    isEvolution: 0
+  - id: "chainbrand"
+    displayName: "Chainbrand"
+    archetype: 4
+    description: "Lightning jumps between up to four foes, losing power with each jump."
+    damage: 15
+    attackInterval: 1.5
+    range: 11
+    projectileSpeed: 0
+    maxLevel: 5
+    projectileCount: 1
+    projectileDamageMultiplier: 1
+    directionalDotThreshold: 0.3
+    isEvolution: 0
+  - id: "graveflare"
+    displayName: "Graveflare"
+    archetype: 5
+    description: "Marks the ground beneath a foe. After 0.7 seconds the mark explodes."
+    damage: 42
+    attackInterval: 2.8
+    range: 12
+    projectileSpeed: 0
+    maxLevel: 5
+    projectileCount: 1
+    projectileDamageMultiplier: 1
+    directionalDotThreshold: 0.3
+    isEvolution: 0
+  - id: "ashstorm"
+    displayName: "Ashstorm"
+    archetype: 0
+    description: "An evolved Cinderbolt that releases a three-shot fan."
+    damage: 30
+    attackInterval: 0.72
+    range: 17
+    projectileSpeed: 20
+    maxLevel: 5
+    projectileCount: 3
+    projectileDamageMultiplier: 0.6
+    directionalDotThreshold: 0.3
+    isEvolution: 1
+  - id: "last_rite"
+    displayName: "Last Rite"
+    archetype: 1
+    description: "An evolved Gravecleaver with a broad, punishing sweep."
+    damage: 44
+    attackInterval: 0.9
+    range: 4.4
+    projectileSpeed: 0
+    maxLevel: 5
+    projectileCount: 1
+    projectileDamageMultiplier: 1
+    directionalDotThreshold: -0.05
+    isEvolution: 1
+  passives:
+  - id: "vitality"
+    displayName: "Ashbound Vitality"
+    stat: 0
+    description: "Raises maximum health."
+    valuePerLevel: 15
+    maxLevel: 5
+  - id: "fleetfoot"
+    displayName: "Fleetfoot"
+    stat: 1
+    description: "Improves movement speed."
+    valuePerLevel: 0.3
+    maxLevel: 5
+  - id: "tempered"
+    displayName: "Tempered Edge"
+    stat: 2
+    description: "Increases weapon damage."
+    valuePerLevel: 0.08
+    maxLevel: 5
+  - id: "quickening"
+    displayName: "Quickening Sigil"
+    stat: 3
+    description: "Reduces weapon attack interval."
+    valuePerLevel: 0.06
+    maxLevel: 5
+  - id: "collector"
+    displayName: "Grave Collector"
+    stat: 4
+    description: "Increases experience gained."
+    valuePerLevel: 0.1
+    maxLevel: 5
+  - id: "cooldown"
+    displayName: "Cinder Clock"
+    stat: 5
+    description: "Reduces weapon cooldowns."
+    valuePerLevel: 0.05
+    maxLevel: 5
+  enemies:
+  - id: "ashling"
+    displayName: "Ashling"
+    role: 0
+    health: 30
+    moveSpeed: 2.1
+    damage: 8
+    experienceReward: 1.5
+    prototypeScale: {x: 1, y: 1, z: 1}
+    prototypeTint: {r: 0.48, g: 0.25, b: 0.2, a: 1}
+  - id: "cinderstalker"
+    displayName: "Cinderstalker"
+    role: 1
+    health: 21
+    moveSpeed: 3.4
+    damage: 7
+    experienceReward: 1.8
+    prototypeScale: {x: 0.8, y: 0.8, z: 0.8}
+    prototypeTint: {r: 0.67, g: 0.3, b: 0.12, a: 1}
+  - id: "slagbound"
+    displayName: "Slagbound"
+    role: 2
+    health: 75
+    moveSpeed: 1.35
+    damage: 15
+    experienceReward: 3.2
+    prototypeScale: {x: 1.5, y: 1.6, z: 1.5}
+    prototypeTint: {r: 0.25, g: 0.28, b: 0.3, a: 1}
+  - id: "ashcaller"
+    displayName: "Ashcaller"
+    role: 3
+    health: 40
+    moveSpeed: 1.6
+    damage: 10
+    experienceReward: 2.4
+    prototypeScale: {x: 1, y: 1, z: 1}
+    prototypeTint: {r: 0.38, g: 0.23, b: 0.48, a: 1}
+  - id: "hollowmire"
+    displayName: "Hollowmire"
+    role: 4
+    health: 48
+    moveSpeed: 1.9
+    damage: 11
+    experienceReward: 2.8
+    prototypeScale: {x: 1, y: 1, z: 1}
+    prototypeTint: {r: 0.2, g: 0.42, b: 0.34, a: 1}
+  - id: "cinderelite"
+    displayName: "Cinder Elite"
+    role: 5
+    health: 140
+    moveSpeed: 2.15
+    damage: 18
+    experienceReward: 7
+    prototypeScale: {x: 1.35, y: 1.5, z: 1.35}
+    prototypeTint: {r: 0.72, g: 0.13, b: 0.08, a: 1}
+  upgrades:
+  - id: "tempered"
+    displayName: "Tempered Edge"
+    description: "Increase weapon damage by 8%."
+    kind: 0
+    weaponId: 
+    evolvedWeaponId: 
+    requiredPassiveId: 
+    requiredPassiveLevel: 3
+    amount: 0.08
+    maxLevel: 5
+  - id: "quickening"
+    displayName: "Quickening Sigil"
+    description: "Attack 6% faster."
+    kind: 1
+    weaponId: 
+    evolvedWeaponId: 
+    requiredPassiveId: 
+    requiredPassiveLevel: 3
+    amount: 0.06
+    maxLevel: 5
+  - id: "fleetfoot"
+    displayName: "Fleetfoot"
+    description: "Increase movement speed."
+    kind: 2
+    weaponId: 
+    evolvedWeaponId: 
+    requiredPassiveId: 
+    requiredPassiveLevel: 3
+    amount: 0.3
+    maxLevel: 5
+  - id: "vitality"
+    displayName: "Ashbound Vitality"
+    description: "Gain maximum health and heal by the same amount."
+    kind: 3
+    weaponId: 
+    evolvedWeaponId: 
+    requiredPassiveId: 
+    requiredPassiveLevel: 3
+    amount: 15
+    maxLevel: 5
+  - id: "field_dressing"
+    displayName: "Field Dressing"
+    description: "Restore health immediately."
+    kind: 4
+    weaponId: 
+    evolvedWeaponId: 
+    requiredPassiveId: 
+    requiredPassiveLevel: 3
+    amount: 30
+    maxLevel: 99
+  - id: "collector"
+    displayName: "Grave Collector"
+    description: "Gain 10% more experience from pickups."
+    kind: 5
+    weaponId: 
+    evolvedWeaponId: 
+    requiredPassiveId: 
+    requiredPassiveLevel: 3
+    amount: 0.1
+    maxLevel: 5
+  - id: "cooldown"
+    displayName: "Cinder Clock"
+    description: "Reduce weapon cooldowns by 5%."
+    kind: 6
+    weaponId: 
+    evolvedWeaponId: 
+    requiredPassiveId: 
+    requiredPassiveLevel: 3
+    amount: 0.05
+    maxLevel: 5
+  - id: "acquire_gravecleaver"
+    displayName: "Gravecleaver"
+    description: "Unlock a sweeping directional strike."
+    kind: 7
+    weaponId: "gravecleaver"
+    evolvedWeaponId: 
+    requiredPassiveId: 
+    requiredPassiveLevel: 3
+    amount: 0
+    maxLevel: 1
+  - id: "acquire_emberwake"
+    displayName: "Emberwake"
+    description: "Unlock a blast centered on the nearest enemy."
+    kind: 7
+    weaponId: "emberwake"
+    evolvedWeaponId: 
+    requiredPassiveId: 
+    requiredPassiveLevel: 3
+    amount: 0
+    maxLevel: 1
+  - id: "acquire_orbitshard"
+    displayName: "Orbit Shard"
+    description: "Unlock orbiting blades that strike nearby threats."
+    kind: 7
+    weaponId: "orbitshard"
+    evolvedWeaponId: 
+    requiredPassiveId: 
+    requiredPassiveLevel: 3
+    amount: 0
+    maxLevel: 1
+  - id: "acquire_chainbrand"
+    displayName: "Chainbrand"
+    description: "Unlock a bolt that jumps between enemies."
+    kind: 7
+    weaponId: "chainbrand"
+    evolvedWeaponId: 
+    requiredPassiveId: 
+    requiredPassiveLevel: 3
+    amount: 0
+    maxLevel: 1
+  - id: "acquire_graveflare"
+    displayName: "Graveflare"
+    description: "Unlock a delayed ground-targeted explosion."
+    kind: 7
+    weaponId: "graveflare"
+    evolvedWeaponId: 
+    requiredPassiveId: 
+    requiredPassiveLevel: 3
+    amount: 0
+    maxLevel: 1
+  - id: "evolve_cinderbolt"
+    displayName: "Weapon Evolution: Ashstorm"
+    description: "Evolve Cinderbolt after Tempered Edge reaches rank 3."
+    kind: 8
+    weaponId: "cinderbolt"
+    evolvedWeaponId: "ashstorm"
+    requiredPassiveId: "tempered"
+    requiredPassiveLevel: 3
+    amount: 0
+    maxLevel: 1
+  - id: "evolve_gravecleaver"
+    displayName: "Weapon Evolution: Last Rite"
+    description: "Evolve Gravecleaver after Ashbound Vitality reaches rank 3."
+    kind: 8
+    weaponId: "gravecleaver"
+    evolvedWeaponId: "last_rite"
+    requiredPassiveId: "vitality"
+    requiredPassiveLevel: 3
+    amount: 0
+    maxLevel: 1
+  firstStageId: "ashen_verge"
+  firstStageName: "The Ashen Verge"
+  firstStageDescription: "A shattered frontier buried under supernatural ash. Survive the escalating swarm and confront the Ash Warden."
+  ashfallSurgeInterval: 52
+  ashfallSurgeDuration: 16
+  achievements:
+  - id: "first_run"
+    displayName: "First Steps"
+    description: "Complete your first run."
+    condition: 0
+    threshold: 1
+    shardReward: 20
+  - id: "warden_slayer"
+    displayName: "Warden Slayer"
+    description: "Defeat the Ash Warden."
+    condition: 1
+    threshold: 1
+    shardReward: 60
+  - id: "swarm_breaker"
+    displayName: "Swarm Breaker"
+    description: "Defeat 100 enemies across all runs."
+    condition: 2
+    threshold: 100
+    shardReward: 40
+  - id: "veteran"
+    displayName: "Ash Veteran"
+    description: "Reach level 10 in a single run."
+    condition: 3
+    threshold: 10
+    shardReward: 30
+  - id: "surge_walker"
+    displayName: "Surge Walker"
+    description: "Survive three Ashfall Surges across your runs."
+    condition: 4
+    threshold: 3
+    shardReward: 35
+  stageBossTime: 300
+  bossHealth: 900
+  ashShardsPerKill: 1
+  ashShardsBossClearBonus: 50
+  ashfallSurgeShardReward: 8
+  ashfallSurgeExperienceMultiplier: 1.35
+  permanentResourceGainPerRank: 0.1
